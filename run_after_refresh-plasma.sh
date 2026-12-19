@@ -3,6 +3,7 @@
 RED='\033[0;31m' # Red color (errors)
 GREEN='\033[0;32m' # Green color (success)
 CYAN='\033[0;36m' #Cyan color (comments)
+WHITE='\033[0;37m' # White color (actions)
 ORANGE='\033[38;5;214m' # Orange color (warning)
 NC='\033[0m'     # Reset to normal colors
 
@@ -11,14 +12,9 @@ print_msg() {
     local color="$1"
     shift
     local dash eq
-    dash=$(printf '%*s' 79 '' | tr ' ' '-')
-    eq=$(printf '%*s' 79 '' | tr ' ' '=')
-    echo -e "${color}${dash}${NC}"
-    echo -e "${color}${eq}${NC}"
+    dash=$(printf '%*s' 80 '' | tr ' ' '-')
     echo -e "${color}${dash}${NC}"
     echo -e "${color}$*${NC}"
-    echo -e "${color}${dash}${NC}"
-    echo -e "${color}${eq}${NC}"
     echo -e "${color}${dash}${NC}"
 }
 
@@ -80,7 +76,7 @@ import_profile() {
         return 1
     fi
 
-    print_msg "$CYAN" "Importing konsave profile: $name..."
+    print_msg "$WHITE" "Importing konsave profile: $name..."
 
     # konsave -i отказывается перезаписывать существующий профиль
     rm -rf "${PROFILES_DIR:?}/$name"
@@ -136,7 +132,7 @@ if command -v konsave &>/dev/null; then
     mkdir -p "$HOME/.local/share" "$HOME/.cache"
 
     # импортируем конфиг чтобы konsave мог его читать
-    print_msg "$CYAN" "applying the KDE saved config files for konsave."
+    print_msg "$WHITE" "applying the KDE saved config files for konsave."
 
     DUAL_OK=0
     MONO_OK=0
@@ -199,7 +195,7 @@ fi
 
 
 # применяем  обои
-print_msg "$CYAN" "applying wallpapers..."
+print_msg "$WHITE" "applying wallpapers..."
 # Проверяем, существует ли утилита для обоев kde plasma в системе
 if command -v plasma-apply-wallpaperimage &>/dev/null; then
     # Укажите точный путь к картинке, которая у вас синхронизируется через dotfiles
