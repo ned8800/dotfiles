@@ -23,7 +23,7 @@ export PATH="$HOME/.local/bin:$PATH"
 
 # Замена openh264 отключена в скрипте — запустите вручную при необходимости
 # "$HOME/.local/bin/scripts/fedora-cisco-403-mitigation.sh"
-print_msg "$CYAN" "to replace openh264 codec manually run needed script"
+print_msg "$CYAN" "to replace openh264 codec manually run: $HOME/.local/bin/scripts/fedora-cisco-403-mitigation.sh"
 
 # Resolve KDE utilities regardless of Plasma version (5, 6, 7, ...)
 first_cmd() {
@@ -92,7 +92,7 @@ import_profile() {
         return 1
     fi
 
-    print_msg "$GREEN" "Konsave profile $name imported."
+    print_msg "$WHITE" "konsave profile $name imported."
 }
 
 # Считаем количество подключенных мониторов
@@ -156,7 +156,7 @@ if command -v konsave &>/dev/null; then
         if [ "$rc" -ne 0 ] || ! grep -q "Profile applied successfully" <<<"$out"; then
             print_msg "$RED" "Failed to apply konsave profile: $PROFILE"$'\n'"${out}"$'\n'"See ~/.cache/konsave_log.txt for details."
         else
-            print_msg "$GREEN" "Konsave profile $PROFILE applied."
+            print_msg "$WHITE" "Konsave profile $PROFILE applied."
         fi
     else
         print_msg "$RED" "Profile $PROFILE failed to import; skipping konsave apply."
@@ -185,7 +185,7 @@ if [ -n "$KDE_QDBUS" ]; then
         sleep 0.5
     done
     if [ "$PLASMA_READY" -eq 1 ]; then
-        print_msg "$GREEN" "Plasma successfully reloaded"
+        print_msg "$WHITE" "Plasma successfully reloaded"
     else
         print_msg "$ORANGE" "Plasma did not respond within 5 seconds; continuing anyway."
     fi
@@ -261,4 +261,4 @@ if [ ! -x "$HOME/.lmstudio/bin/lms" ]; then
 fi
 
 print_msg "$GREEN" "KDE settings successfully applied. You are good to go!"
-print_msg "$RED" "Old KDE cache is still present. Reboot your system to finalize the changes."
+print_msg "$ORANGE" "Old KDE cache is still present. Reboot your system to finalize the changes."
