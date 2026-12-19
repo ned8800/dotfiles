@@ -6,8 +6,28 @@ CYAN='\033[0;36m' #Cyan color (comments)
 ORANGE='\033[38;5;214m' # Orange color (warning)
 NC='\033[0m'     # Reset to normal colors
 
+# Print a message framed by separator lines in the same color as the message
+print_msg() {
+    local color="$1"
+    shift
+    local dash eq
+    dash=$(printf '%*s' 79 '' | tr ' ' '-')
+    eq=$(printf '%*s' 79 '' | tr ' ' '=')
+    echo -e "${color}${dash}${NC}"
+    echo -e "${color}${eq}${NC}"
+    echo -e "${color}${dash}${NC}"
+    echo -e "${color}$*${NC}"
+    echo -e "${color}${dash}${NC}"
+    echo -e "${color}${eq}${NC}"
+    echo -e "${color}${dash}${NC}"
+}
+
 # Make pipx-installed apps (konsave) available in this shell immediately
 export PATH="$HOME/.local/bin:$PATH"
+
+# Замена openh264 отключена в скрипте — запустите вручную при необходимости
+# "$HOME/.local/bin/scripts/fedora-cisco-403-mitigation.sh"
+print_msg "$CYAN" "to replace openh264 codec manually run needed script"
 
 # Resolve KDE utilities regardless of Plasma version (5, 6, 7, ...)
 first_cmd() {
@@ -28,14 +48,14 @@ KDE_QDBUS=$(first_cmd qdbus-qt7 qdbus7 qdbus-qt6 qdbus6 qdbus-qt5 qdbus5 qdbus)
 if [ -n "$KDE_QUIT" ] && [ -n "$KDE_START" ]; then
     "$KDE_QUIT" kaccess 2>/dev/null && sleep 1 && "$KDE_START" kaccess 2>/dev/null && sleep 1
 else
-    echo -e "${ORANGE} kquitapp/kstart is missing, skipping kaccess restart. ${NC}"
+    print_msg "$ORANGE" "kquitapp/kstart is missing, skipping kaccess restart."
 fi
 
 
 # применяем настройки виджетов kde
 # скачиваем konsave если его нет
 if ! command -v konsave &>/dev/null; then
-    echo -e "${ORANGE} konsave is not installed, installing pipx and konsave to the system. ${NC}"
+    print_msg "$ORANGE" "konsave is not installed, installing pipx and konsave to the system."
 
     command -v pipx &>/dev/null || sudo dnf install pipx -y
     if command -v pipx &>/dev/null; then
@@ -56,11 +76,11 @@ import_profile() {
     local out rc
 
     if [ ! -f "$file" ]; then
-        echo -e "${RED}Missing profile file: $file${NC}"
+        print_msg "$RED" "Missing profile file: $file"
         return 1
     fi
 
-    echo -e "${CYAN} Importing konsave profile: $name... ${NC}"
+    print_msg "$CYAN" "Importing konsave profile: $name..."
 
     # konsave -i отказывается перезаписывать существующий профиль
     rm -rf "${PROFILES_DIR:?}/$name"
@@ -72,13 +92,11 @@ import_profile() {
     # до распаковки export/ — проверяем код возврата, каталог и маркер успеха
     if [ "$rc" -ne 0 ] || [ ! -d "$PROFILES_DIR/$name" ] || \
        ! grep -q "Profile successfully imported" <<<"$out"; then
-        echo -e "${RED}Failed to import konsave profile: $name${NC}"
-        echo -e "${RED}${out}${NC}"
-        echo -e "${RED}See ~/.cache/konsave_log.txt for details.${NC}"
+        print_msg "$RED" "Failed to import konsave profile: $name"$'\n'"${out}"$'\n'"See ~/.cache/konsave_log.txt for details."
         return 1
     fi
 
-    echo -e "${GREEN} Konsave profile $name imported. ${NC}"
+    print_msg "$GREEN" "Konsave profile $name imported."
 }
 
 # Считаем количество подключенных мониторов
@@ -118,7 +136,7 @@ if command -v konsave &>/dev/null; then
     mkdir -p "$HOME/.local/share" "$HOME/.cache"
 
     # импортируем конфиг чтобы konsave мог его читать
-    echo -e "${CYAN} applying the KDE saved config files for konsave. ${NC}"
+    print_msg "$CYAN" "applying the KDE saved config files for konsave."
 
     DUAL_OK=0
     MONO_OK=0
@@ -129,28 +147,26 @@ if command -v konsave &>/dev/null; then
     if [ "$MONITORS" -ge 2 ]; then
         PROFILE="$DUAL"
         PROFILE_OK="$DUAL_OK"
-        echo -e "${CYAN} ${MONITORS} monitors have been detected. Using the multi-monitor profile... ${NC}"
+        print_msg "$CYAN" "${MONITORS} monitors have been detected. Using the multi-monitor profile..."
     else
         PROFILE="$MONO"
         PROFILE_OK="$MONO_OK"
-        echo -e "${CYAN} ${MONITORS} monitor has been detected. Using the single-monitor profile... ${NC}"
+        print_msg "$CYAN" "${MONITORS} monitor has been detected. Using the single-monitor profile..."
     fi
 
     if [ "$PROFILE_OK" -eq 1 ]; then
         out=$(konsave -a "$PROFILE" 2>&1)
         rc=$?
         if [ "$rc" -ne 0 ] || ! grep -q "Profile applied successfully" <<<"$out"; then
-            echo -e "${RED}Failed to apply konsave profile: $PROFILE${NC}"
-            echo -e "${RED}${out}${NC}"
-            echo -e "${RED}See ~/.cache/konsave_log.txt for details.${NC}"
+            print_msg "$RED" "Failed to apply konsave profile: $PROFILE"$'\n'"${out}"$'\n'"See ~/.cache/konsave_log.txt for details."
         else
-            echo -e "${GREEN} Konsave profile $PROFILE applied. ${NC}"
+            print_msg "$GREEN" "Konsave profile $PROFILE applied."
         fi
     else
-        echo -e "${RED}Profile $PROFILE failed to import; skipping konsave apply.${NC}"
+        print_msg "$RED" "Profile $PROFILE failed to import; skipping konsave apply."
     fi
 else
-    echo -e "${RED}konsave is unavailable; skipping KDE profile apply.${NC}"
+    print_msg "$RED" "konsave is unavailable; skipping KDE profile apply."
 fi
 
 # Перезапускаем плазму, чтобы лоток и панели обновились
@@ -158,7 +174,7 @@ fi
 if [ -n "$KDE_QUIT" ] && [ -n "$KDE_START" ]; then
     "$KDE_QUIT" plasmashell && sleep 1 && "$KDE_START" plasmashell && sleep 1
 else
-    echo -e "${ORANGE} kquitapp/kstart is missing, skipping Plasma restart. ${NC}"
+    print_msg "$ORANGE" "kquitapp/kstart is missing, skipping Plasma restart."
 fi
 
 # Ждём ответа plasmashell по D-Bus, но не дольше 10 попыток (5 секунд)
@@ -169,21 +185,21 @@ if [ -n "$KDE_QDBUS" ]; then
             PLASMA_READY=1
             break
         fi
-        echo -e "${CYAN} waiting for Plasma to reload... ${NC}"
+        print_msg "$CYAN" "waiting for Plasma to reload..."
         sleep 0.5
     done
     if [ "$PLASMA_READY" -eq 1 ]; then
-        echo -e "${GREEN} Plasma successfully reloaded ${NC}"
+        print_msg "$GREEN" "Plasma successfully reloaded"
     else
-        echo -e "${ORANGE} Plasma did not respond within 5 seconds; continuing anyway. ${NC}"
+        print_msg "$ORANGE" "Plasma did not respond within 5 seconds; continuing anyway."
     fi
 else
-    echo -e "${ORANGE} qdbus is missing, cannot verify Plasma reload. ${NC}"
+    print_msg "$ORANGE" "qdbus is missing, cannot verify Plasma reload."
 fi
 
 
 # применяем  обои
-echo -e "${CYAN} applying wallpapers... ${NC}"
+print_msg "$CYAN" "applying wallpapers..."
 # Проверяем, существует ли утилита для обоев kde plasma в системе
 if command -v plasma-apply-wallpaperimage &>/dev/null; then
     # Укажите точный путь к картинке, которая у вас синхронизируется через dotfiles
@@ -191,33 +207,33 @@ if command -v plasma-apply-wallpaperimage &>/dev/null; then
     if [ -f "$HOME/Pictures/StarrySur_Mac-3.jpg" ]; then
         plasma-apply-wallpaperimage "$HOME/Pictures/StarrySur_Mac-3.jpg"
     else
-        echo -e "${ORANGE} Wallpaper file is missing, skipping this step ${NC}"
+        print_msg "$ORANGE" "Wallpaper file is missing, skipping this step"
     fi
 else
-    echo -e "${ORANGE} plasma-apply-wallpaperimage is missing, skipping this step ${NC}"
+    print_msg "$ORANGE" "plasma-apply-wallpaperimage is missing, skipping this step"
 fi
 
 # kitty
 if ! command -v kitty &>/dev/null; then
-    echo -e "${ORANGE} kitty is not installed, installing kitty to the system. ${NC}"
+    print_msg "$ORANGE" "kitty is not installed, installing kitty to the system."
     sudo dnf install kitty -y
 fi
 
 # installing fzf
 if ! command -v fzf &> /dev/null; then
-    echo -e "${ORANGE} fzf is not installed, installing fzf to the system. ${NC}"
+    print_msg "$ORANGE" "fzf is not installed, installing fzf to the system."
     sudo dnf install fzf -y
 fi
 
 # zoxide
 if ! command -v zoxide &>/dev/null; then
-    echo -e "${ORANGE} zoxide is not installed, installing zoxide to the system. ${NC}"
+    print_msg "$ORANGE" "zoxide is not installed, installing zoxide to the system."
     sudo dnf install zoxide -y
 fi
 
 # pyenv
 if [ ! -d "$HOME/.pyenv" ]; then
-    echo -e "${ORANGE} pyenv is not installed, installing pyenv to $HOME/.pyenv. ${NC}"
+    print_msg "$ORANGE" "pyenv is not installed, installing pyenv to $HOME/.pyenv."
     sudo dnf install -y git curl gcc make zlib-devel bzip2 bzip2-devel \
         readline-devel sqlite sqlite-devel openssl-devel xz-devel \
         libffi-devel tk-devel
@@ -226,27 +242,27 @@ fi
 
 # opencode
 if [ ! -x "$HOME/.opencode/bin/opencode" ]; then
-    echo -e "${ORANGE} opencode is not installed, installing opencode to $HOME/.opencode. ${NC}"
+    print_msg "$ORANGE" "opencode is not installed, installing opencode to $HOME/.opencode."
     curl -fsSL https://opencode.ai/install | bash
 fi
 
 # Linuxbrew
 if [ ! -x /home/linuxbrew/.linuxbrew/bin/brew ]; then
-    echo -e "${ORANGE} Linuxbrew is not installed, installing Homebrew on Linux. ${NC}"
+    print_msg "$ORANGE" "Linuxbrew is not installed, installing Homebrew on Linux."
     sudo dnf install -y procps-ng curl file git gcc
     NONINTERACTIVE=1 /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
 fi
 
 # Optional: Go toolchain
 if ! command -v go &>/dev/null; then
-    echo -e "${ORANGE} go is not installed, installing golang to the system. ${NC}"
+    print_msg "$ORANGE" "go is not installed, installing golang to the system."
     sudo dnf install golang -y
 fi
 
 # Optional: LM Studio CLI
 if [ ! -x "$HOME/.lmstudio/bin/lms" ]; then
-    echo -e "${ORANGE} LM Studio CLI is not installed; install LM Studio and run its 'lms' bootstrap. ${NC}"
+    print_msg "$ORANGE" "LM Studio CLI is not installed; install LM Studio and run its 'lms' bootstrap."
 fi
 
-echo -e "${GREEN} KDE settings successfully applied. You are good to go! ${NC}"
-echo -e "${RED} Old KDE cache is still present. Reboot your system to finalize the changes. ${NC}"
+print_msg "$GREEN" "KDE settings successfully applied. You are good to go!"
+print_msg "$RED" "Old KDE cache is still present. Reboot your system to finalize the changes."
