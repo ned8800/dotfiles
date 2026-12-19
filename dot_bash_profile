@@ -14,6 +14,6 @@ alias l='ls -CF'
 
 
 # Added by LM Studio CLI (lms)
-export PATH="$PATH:/home/ned8800/.lmstudio/bin"
+export PATH="$PATH:$HOME/.lmstudio/bin"
 # End of LM Studio CLI section
 
