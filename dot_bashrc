@@ -38,7 +38,7 @@ export PATH="$GOPATH/bin:$PATH"
 
 
 # Added by LM Studio CLI (lms)
-export PATH="$PATH:/home/ned8800/.lmstudio/bin"
+export PATH="$PATH:$HOME/.lmstudio/bin"
 # End of LM Studio CLI section
 
 # use fzf instead of default ctrl+R
@@ -56,6 +56,6 @@ eval "$(pyenv init - bash)"
 
 
 # opencode
-export PATH=/home/ned8800/.opencode/bin:$PATH
+export PATH=$HOME/.opencode/bin:$PATH
 eval "$(zoxide init bash)"
 eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"
