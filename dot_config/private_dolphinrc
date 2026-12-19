@@ -1,3 +1,8 @@
+[ExtractDialog]
+1552x970 screen: Height=540
+1552x970 screen: Width=1034
+DirHistory[$e]=$HOME/
+
 [General]
 GlobalViewProps=false
 Version=202

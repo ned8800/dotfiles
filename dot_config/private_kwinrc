@@ -9,7 +9,15 @@ BorderActivate=9
 [Plugins]
 shakecursorEnabled=false
 
+[Tiling][bac25e67-32af-4819-b6d8-5cf5ce345179][]
+padding=4
+tiles={"layoutDirection":"horizontal","tiles":[{"width":0.25},{"width":0.5},{"width":0.25}]}
+
 [Tiling][bac25e67-32af-4819-b6d8-5cf5ce345179][160ad83c-4aad-4e65-99c4-ae63912eaf57]
+padding=4
+tiles={"layoutDirection":"horizontal","tiles":[{"width":0.25},{"width":0.5},{"width":0.25}]}
+
+[Tiling][bac25e67-32af-4819-b6d8-5cf5ce345179][2ac0bc8a-62d2-45cd-b5a5-eebb52ca1722]
 padding=4
 tiles={"layoutDirection":"horizontal","tiles":[{"width":0.25},{"width":0.5},{"width":0.25}]}
 
@@ -29,5 +37,10 @@ tiles={"layoutDirection":"horizontal","tiles":[{"width":0.25},{"width":0.5},{"wi
 padding=4
 tiles={"layoutDirection":"horizontal","tiles":[{"width":0.25},{"width":0.5},{"width":0.25}]}
 
+[Tiling][bac25e67-32af-4819-b6d8-5cf5ce345179][b405a45c-3c83-47e1-b644-2e3af6a6b219]
+padding=4
+tiles={"layoutDirection":"horizontal","tiles":[{"width":0.25},{"width":0.5},{"width":0.25}]}
+
 [Wayland]
+EnablePrimarySelection=false
 InputMethod[$e]=/usr/share/applications/org.freedesktop.IBus.Panel.Wayland.Gtk3.desktop

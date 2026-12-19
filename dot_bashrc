@@ -47,3 +47,15 @@ eval "$(fzf --bash)"
 # increase history size to 10000
 export HISTSIZE=10000
 export HISTFILESIZE=10000
+
+
+export PYENV_ROOT="$HOME/.pyenv"
+[[ -d $PYENV_ROOT/bin ]] && export PATH="$PYENV_ROOT/bin:$PATH"
+eval "$(pyenv init - bash)"
+
+
+
+# opencode
+export PATH=/home/ned8800/.opencode/bin:$PATH
+eval "$(zoxide init bash)"
+eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"

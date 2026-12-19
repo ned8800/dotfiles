@@ -6,12 +6,12 @@ shell=org.kde.plasma.desktop
 [PlasmaViews][Panel 2][Defaults]
 thickness=44
 
-[PlasmaViews][Panel 58]
+[PlasmaViews][Panel 85]
 floating=0
 panelOpacity=1
 shell=org.kde.plasma.desktop
 
-[PlasmaViews][Panel 58][Defaults]
+[PlasmaViews][Panel 85][Defaults]
 thickness=44
 
 [Updates]
