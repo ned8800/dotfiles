@@ -1,10 +1,13 @@
 #!/bin/bash
 
-RED='\033[0;31m' # Red color
-GREEN='\033[0;32m' # Green color
-CYAN='\033[0;36m' #Cyan color
+RED='\033[0;31m' # Red color (errors)
+GREEN='\033[0;32m' # Green color (success)
+CYAN='\033[0;36m' #Cyan color (comments)
+ORANGE='\033[38;5;214m' # Orange color (warning)
 NC='\033[0m'     # Reset to normal colors
 
+# Make pipx-installed apps (konsave) available in this shell immediately
+export PATH="$HOME/.local/bin:$PATH"
 
 
 # Перезапуск подсистемы клавиатуры Plasma для применения раскладок клавиатуры
@@ -14,20 +17,51 @@ kquitapp6 kaccess 2>/dev/null && sleep 1 && kstart kaccess 2>/dev/null && sleep 
 # применяем настройки виджетов kde
 # скачиваем konsave если его нет
 if ! command -v konsave &>/dev/null; then
-    echo -e "${CYAN} konsave is not installed, installing pipx and konsave to the system. ${NC}"
+    echo -e "${ORANGE} konsave is not installed, installing pipx and konsave to the system. ${NC}"
 
-    sudo dnf install pipx -y
-    pipx ensurepath
-    pipx  install konsave
-    pipx inject konsave setuptools
-    pipx ensurepath ;
+    command -v pipx &>/dev/null || sudo dnf install pipx -y
+    if command -v pipx &>/dev/null; then
+        pipx install konsave
+        pipx inject konsave setuptools >/dev/null 2>&1 || true
+    fi
 fi
 
-# импортируем конфиг чтобы konsave мог его читать
-echo -e "${CYAN} applying the KDE saved config files for konsave. ${NC}"
+PROFILES_DIR="$HOME/.config/konsave/profiles"
+DUAL="kde_plasma_initial_profile_dual_monitor"
+MONO="kde_plasma_initial_profile_mono_monitor"
 
-konsave -i "$HOME/dotfiles/kde_plasma_initial_profile_dual_monitor.knsv"
-konsave -i "$HOME/dotfiles/kde_plasma_initial_profile_mono_monitor.knsv"
+# Импортируем профиль из dotfiles: на новой машине создаёт пресет,
+# на существующей — переимпортирует обновлённый .knsv
+import_profile() {
+    local name="$1"
+    local file="$HOME/dotfiles/$name.knsv"
+    local out rc
+
+    if [ ! -f "$file" ]; then
+        echo -e "${RED}Missing profile file: $file${NC}"
+        return 1
+    fi
+
+    echo -e "${CYAN} Importing konsave profile: $name... ${NC}"
+
+    # konsave -i отказывается перезаписывать существующий профиль
+    rm -rf "${PROFILES_DIR:?}/$name"
+
+    out=$(konsave -i "$file" 2>&1)
+    rc=$?
+
+    # konsave возвращает 0 даже при ошибке, а каталог профиля создаётся
+    # до распаковки export/ — проверяем код возврата, каталог и маркер успеха
+    if [ "$rc" -ne 0 ] || [ ! -d "$PROFILES_DIR/$name" ] || \
+       ! grep -q "Profile successfully imported" <<<"$out"; then
+        echo -e "${RED}Failed to import konsave profile: $name${NC}"
+        echo -e "${RED}${out}${NC}"
+        echo -e "${RED}See ~/.cache/konsave_log.txt for details.${NC}"
+        return 1
+    fi
+
+    echo -e "${GREEN} Konsave profile $name imported. ${NC}"
+}
 
 # Считаем количество подключенных мониторов
 count_monitors() {
@@ -60,14 +94,44 @@ count_monitors() {
     echo 1
 }
 
-MONITORS=$(count_monitors)
+if command -v konsave &>/dev/null; then
+    # konsave's import extracts files into ~/.local/share and logs to ~/.cache;
+    # make sure those exist on a fresh home
+    mkdir -p "$HOME/.local/share" "$HOME/.cache"
 
-if [ "$MONITORS" -eq 2 ]; then
-    echo -e "${CYAN} 2 monitors have been detected. Using a two-screen profile... ${NC}"
-    konsave -a kde_plasma_initial_profile_dual_monitor
+    echo -e "${CYAN} applying the KDE saved config files for konsave. ${NC}"
+
+    DUAL_OK=0
+    MONO_OK=0
+    import_profile "$DUAL" && DUAL_OK=1
+    import_profile "$MONO" && MONO_OK=1
+
+    MONITORS=$(count_monitors)
+    if [ "$MONITORS" -ge 2 ]; then
+        PROFILE="$DUAL"
+        PROFILE_OK="$DUAL_OK"
+        echo -e "${CYAN} ${MONITORS} monitors have been detected. Using the multi-monitor profile... ${NC}"
+    else
+        PROFILE="$MONO"
+        PROFILE_OK="$MONO_OK"
+        echo -e "${CYAN} ${MONITORS} monitor has been detected. Using the single-monitor profile... ${NC}"
+    fi
+
+    if [ "$PROFILE_OK" -eq 1 ]; then
+        out=$(konsave -a "$PROFILE" 2>&1)
+        rc=$?
+        if [ "$rc" -ne 0 ] || ! grep -q "Profile applied successfully" <<<"$out"; then
+            echo -e "${RED}Failed to apply konsave profile: $PROFILE${NC}"
+            echo -e "${RED}${out}${NC}"
+            echo -e "${RED}See ~/.cache/konsave_log.txt for details.${NC}"
+        else
+            echo -e "${GREEN} Konsave profile $PROFILE applied. ${NC}"
+        fi
+    else
+        echo -e "${RED}Profile $PROFILE failed to import; skipping konsave apply.${NC}"
+    fi
 else
-    echo -e "${CYAN} 1 monitor have been detected. Using a one-screen profile... ${NC}"
-    konsave -a kde_plasma_initial_profile_mono_monitor
+    echo -e "${RED}konsave is unavailable; skipping KDE profile apply.${NC}"
 fi
 
 # Перезапускаем плазму, чтобы лоток и панели обновились
@@ -83,16 +147,55 @@ echo -e "${CYAN} Plasma successfully reloaded ${NC}"
 
 # применяем  обои
 echo -e "${CYAN} applying wallpapers... ${NC}"
-
-# Проверяем, существует ли утилита в системе
+# Проверяем, существует ли утилита для обоев kde plasma в системе
 if command -v plasma-apply-wallpaperimage &> /dev/null; then
     # Укажите точный путь к картинке, которая у вас синхронизируется через dotfiles
     plasma-apply-wallpaperimage "$HOME/Pictures/StarrySur_Mac-3.jpg"
 fi
 
+# installing fzf
 if ! command -v fzf &> /dev/null; then
-    echo -e "${CYAN} fzf is not installed, installing fzf to the system. ${NC}"
+    echo -e "${ORANGE} fzf is not installed, installing fzf to the system. ${NC}"
     sudo dnf install fzf -y
+fi
+
+# zoxide
+if ! command -v zoxide &>/dev/null; then
+    echo -e "${ORANGE} zoxide is not installed, installing zoxide to the system. ${NC}"
+    sudo dnf install zoxide -y
+fi
+
+# pyenv
+if [ ! -d "$HOME/.pyenv" ]; then
+    echo -e "${ORANGE} pyenv is not installed, installing pyenv to $HOME/.pyenv. ${NC}"
+    sudo dnf install -y git curl gcc make zlib-devel bzip2 bzip2-devel \
+        readline-devel sqlite sqlite-devel openssl-devel xz-devel \
+        libffi-devel tk-devel
+    curl -fsSL https://pyenv.run | bash
+fi
+
+# opencode
+if [ ! -x "$HOME/.opencode/bin/opencode" ]; then
+    echo -e "${ORANGE} opencode is not installed, installing opencode to $HOME/.opencode. ${NC}"
+    curl -fsSL https://opencode.ai/install | bash
+fi
+
+# Linuxbrew
+if [ ! -x /home/linuxbrew/.linuxbrew/bin/brew ]; then
+    echo -e "${ORANGE} Linuxbrew is not installed, installing Homebrew on Linux. ${NC}"
+    sudo dnf install -y procps-ng curl file git gcc
+    NONINTERACTIVE=1 /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+fi
+
+# Optional: Go toolchain
+if ! command -v go &>/dev/null; then
+    echo -e "${ORANGE} go is not installed, installing golang to the system. ${NC}"
+    sudo dnf install golang -y
+fi
+
+# Optional: LM Studio CLI
+if [ ! -x "$HOME/.lmstudio/bin/lms" ]; then
+    echo -e "${ORANGE} LM Studio CLI is not installed; install LM Studio and run its 'lms' bootstrap. ${NC}"
 fi
 
 echo -e "${GREEN} KDE settings successfully applied. You are good to go! ${NC}"
