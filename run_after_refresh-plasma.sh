@@ -197,6 +197,12 @@ else
     echo -e "${ORANGE} plasma-apply-wallpaperimage is missing, skipping this step ${NC}"
 fi
 
+# kitty
+if ! command -v kitty &>/dev/null; then
+    echo -e "${ORANGE} kitty is not installed, installing kitty to the system. ${NC}"
+    sudo dnf install kitty -y
+fi
+
 # installing fzf
 if ! command -v fzf &> /dev/null; then
     echo -e "${ORANGE} fzf is not installed, installing fzf to the system. ${NC}"
