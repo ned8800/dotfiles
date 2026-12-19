@@ -29,8 +29,38 @@ echo -e "${CYAN} applying the KDE saved config files for konsave. ${NC}"
 konsave -i "$HOME/dotfiles/kde_plasma_initial_profile_dual_monitor.knsv"
 konsave -i "$HOME/dotfiles/kde_plasma_initial_profile_mono_monitor.knsv"
 
-# Считаем количество подключенных мониторов через xrandr или wlr-randr
-MONITORS=$(xrandr --listmonitors | grep -c "Monitor" || echo 1)
+# Считаем количество подключенных мониторов
+count_monitors() {
+    local n
+
+    # KDE Plasma native (Wayland and X11), Plasma 6
+    if command -v kscreen-doctor >/dev/null 2>&1; then
+        n=$(kscreen-doctor -o 2>/dev/null \
+            | sed 's/\x1b\[[0-9;]*m//g' \
+            | grep -cE '^[[:space:]]+enabled[[:space:]]*$')
+        [ "${n:-0}" -gt 0 ] && { echo "$n"; return; }
+    fi
+
+    # X11 / XWayland
+    if command -v xrandr >/dev/null 2>&1; then
+        n=$(xrandr --listmonitors 2>/dev/null | awk 'NR>1{c++} END{print c+0}')
+        [ "${n:-0}" -gt 0 ] && { echo "$n"; return; }
+    fi
+
+    # wlroots Wayland (Sway/Hyprland with wlr-randr installed)
+    if command -v wlr-randr >/dev/null 2>&1; then
+        n=$(wlr-randr --json 2>/dev/null | grep -c '"enabled":[[:space:]]*true')
+        [ "${n:-0}" -gt 0 ] && { echo "$n"; return; }
+    fi
+
+    # Last resort: DRM connectors (works even without a display server)
+    n=$(grep -l '^connected' /sys/class/drm/card*-*/status 2>/dev/null | wc -l)
+    [ "${n:-0}" -gt 0 ] && { echo "$n"; return; }
+
+    echo 1
+}
+
+MONITORS=$(count_monitors)
 
 if [ "$MONITORS" -eq 2 ]; then
     echo -e "${CYAN} 2 monitors have been detected. Using a two-screen profile... ${NC}"
