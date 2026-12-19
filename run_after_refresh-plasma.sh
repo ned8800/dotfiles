@@ -9,9 +9,27 @@ NC='\033[0m'     # Reset to normal colors
 # Make pipx-installed apps (konsave) available in this shell immediately
 export PATH="$HOME/.local/bin:$PATH"
 
+# Resolve KDE utilities regardless of Plasma version (5, 6, 7, ...)
+first_cmd() {
+    local c
+    for c in "$@"; do
+        command -v "$c" >/dev/null 2>&1 && { printf '%s\n' "$c"; return 0; }
+    done
+    return 1
+}
+
+KDE_QUIT=$(first_cmd kquitapp7 kquitapp6 kquitapp5 kquitapp)
+KDE_START=$(first_cmd kstart7 kstart6 kstart kstart5)
+KDE_QDBUS=$(first_cmd qdbus-qt7 qdbus7 qdbus-qt6 qdbus6 qdbus-qt5 qdbus5 qdbus)
+
 
 # Перезапуск подсистемы клавиатуры Plasma для применения раскладок клавиатуры
-kquitapp6 kaccess 2>/dev/null && sleep 1 && kstart kaccess 2>/dev/null && sleep 1
+# Проверяем наличие KDE_QUIT/KDE_START (утилиты Plasma), иначе пропускаем шаг
+if [ -n "$KDE_QUIT" ] && [ -n "$KDE_START" ]; then
+    "$KDE_QUIT" kaccess 2>/dev/null && sleep 1 && "$KDE_START" kaccess 2>/dev/null && sleep 1
+else
+    echo -e "${ORANGE} kquitapp/kstart is missing, skipping kaccess restart. ${NC}"
+fi
 
 
 # применяем настройки виджетов kde
@@ -99,6 +117,7 @@ if command -v konsave &>/dev/null; then
     # make sure those exist on a fresh home
     mkdir -p "$HOME/.local/share" "$HOME/.cache"
 
+    # импортируем конфиг чтобы konsave мог его читать
     echo -e "${CYAN} applying the KDE saved config files for konsave. ${NC}"
 
     DUAL_OK=0
@@ -135,22 +154,47 @@ else
 fi
 
 # Перезапускаем плазму, чтобы лоток и панели обновились
-kquitapp6 plasmashell && sleep 1 && kstart plasmashell && sleep 1
+# Проверяем наличие KDE_QUIT/KDE_START, иначе перезапуск невозможен
+if [ -n "$KDE_QUIT" ] && [ -n "$KDE_START" ]; then
+    "$KDE_QUIT" plasmashell && sleep 1 && "$KDE_START" plasmashell && sleep 1
+else
+    echo -e "${ORANGE} kquitapp/kstart is missing, skipping Plasma restart. ${NC}"
+fi
 
-until qdbus-qt6 org.kde.plasmashell /MainApplication org.freedesktop.DBus.Peer.Ping 2>/dev/null ; do
-    echo -e "${CYAN} waiting for Plasma to reload... ${NC}"
-    sleep 0.5
-done
-
-echo -e "${CYAN} Plasma successfully reloaded ${NC}"
+# Ждём ответа plasmashell по D-Bus, но не дольше 10 попыток (5 секунд)
+if [ -n "$KDE_QDBUS" ]; then
+    PLASMA_READY=0
+    for _ in $(seq 1 10); do
+        if "$KDE_QDBUS" org.kde.plasmashell /MainApplication org.freedesktop.DBus.Peer.Ping 2>/dev/null; then
+            PLASMA_READY=1
+            break
+        fi
+        echo -e "${CYAN} waiting for Plasma to reload... ${NC}"
+        sleep 0.5
+    done
+    if [ "$PLASMA_READY" -eq 1 ]; then
+        echo -e "${GREEN} Plasma successfully reloaded ${NC}"
+    else
+        echo -e "${ORANGE} Plasma did not respond within 5 seconds; continuing anyway. ${NC}"
+    fi
+else
+    echo -e "${ORANGE} qdbus is missing, cannot verify Plasma reload. ${NC}"
+fi
 
 
 # применяем  обои
 echo -e "${CYAN} applying wallpapers... ${NC}"
 # Проверяем, существует ли утилита для обоев kde plasma в системе
-if command -v plasma-apply-wallpaperimage &> /dev/null; then
+if command -v plasma-apply-wallpaperimage &>/dev/null; then
     # Укажите точный путь к картинке, которая у вас синхронизируется через dotfiles
-    plasma-apply-wallpaperimage "$HOME/Pictures/StarrySur_Mac-3.jpg"
+    # Проверяем, что файл обоев существует, прежде чем применять
+    if [ -f "$HOME/Pictures/StarrySur_Mac-3.jpg" ]; then
+        plasma-apply-wallpaperimage "$HOME/Pictures/StarrySur_Mac-3.jpg"
+    else
+        echo -e "${ORANGE} Wallpaper file is missing, skipping this step ${NC}"
+    fi
+else
+    echo -e "${ORANGE} plasma-apply-wallpaperimage is missing, skipping this step ${NC}"
 fi
 
 # installing fzf
