@@ -228,13 +228,42 @@ if ! command -v zoxide &>/dev/null; then
 fi
 
 # pyenv
-if [ ! -d "$HOME/.pyenv" ]; then
-    print_msg "$ORANGE" "pyenv is not installed, installing pyenv to $HOME/.pyenv."
-    sudo dnf install -y git curl gcc make zlib-devel bzip2 bzip2-devel \
-        readline-devel sqlite sqlite-devel openssl-devel xz-devel \
-        libffi-devel tk-devel
-    curl -fsSL https://pyenv.run | bash
-fi
+# if [ ! -d "$HOME/.pyenv" ]; then
+#     print_msg "$ORANGE" "pyenv is not installed, installing pyenv to $HOME/.pyenv."
+#     sudo dnf install -y git curl gcc make zlib-devel bzip2 bzip2-devel \
+#         readline-devel sqlite sqlite-devel openssl-devel xz-devel \
+#         libffi-devel tk-devel
+#     curl -fsSL https://pyenv.run | bash
+# fi
+
+# Ask whether to install a package; installation is handled by a script in the source directory
+ask_install() {
+    local package="$1"
+    local script_name="$2"
+    local answer source_dir script
+
+    if command -v "$package" >/dev/null 2>&1 || [ -d "$HOME/.$package" ]; then
+        return 0
+    fi
+
+    source_dir=$(chezmoi source-path 2>/dev/null || echo "$HOME/.local/share/chezmoi")
+    script="$source_dir/$script_name"
+
+    read -r -p "$package is not installed. Install $package? [y/N]: " answer
+    case "$answer" in
+        [yY]|[yY][eE][sS])
+            if [ -x "$script" ]; then
+                "$script"
+            else
+                print_msg "$RED" "install script not found: $script"
+            fi
+            ;;
+        *)
+            print_msg "$CYAN" "Skipping $package installation."
+            ;;
+    esac
+}
+ask_install pyenv install-pyenv.sh
 
 # opencode
 if [ ! -x "$HOME/.opencode/bin/opencode" ]; then
