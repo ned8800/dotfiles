@@ -23,7 +23,7 @@ exec bash -l
 
 ### One-liner:
 ```bash
-sudo dnf install -y chezmoi git && chezmoi init --apply https://github.com/ned8800/dotfiles.git && exec bash -l
+sudo dnf install -y chezmoi git && yes | chezmoi init --apply https://github.com/ned8800/dotfiles.git && exec bash -l
 ```
 
 Future syncs: 
