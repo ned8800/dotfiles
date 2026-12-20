@@ -12,7 +12,7 @@ print_msg() {
     local color="$1"
     shift
     local dash eq
-    dash=$(printf '%*s' 80 '' | tr ' ' '-')
+    dash="<$(printf '%*s' 78 '' | tr ' ' '-')>"
     echo -e "${color}${dash}${NC}"
     echo -e "${color}$*${NC}"
     echo -e "${color}${dash}${NC}"
