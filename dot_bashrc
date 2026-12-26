@@ -58,4 +58,9 @@ eval "$(pyenv init - bash)"
 
 # Added by LM Studio CLI (lms)
 export PATH="$PATH:$HOME/.lmstudio/bin"
-# End of LM Studio CLI section
+# End of LM Studio CLI section\
+
+#source <(kubectl completion bash)
+#export EDITOR="vim"
+#export VISUAL="$EDITOR"
+

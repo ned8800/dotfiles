@@ -1,9 +1,26 @@
 #alias python='python3'
 alias la='ls -latr -h'
-# alias docker-compose='docker compose $@'
-#alias proxydnf='all_proxy=socks5h://192.168.49.1:8000 dnf'
+# alias docker-compose=docker compose '$@'
+#alias proxydnf='sudo all_proxy=socks5h://192.168.49.1:8000 dnf'
 
 alias op=opencode
 
 alias cdd=cd
 alias cd=z
+
+alias sfk=sofka
+
+# git aliases
+alias g=git
+alias gb='git branch'
+alias gf='git fetch origin'
+alias gl='git pull origin $(git branch --show-current)'
+alias gp='git push origin $(git branch --show-current)'
+alias ga='git add --all'
+alias gcom='git commit'
+alias gch='git checkout'
+alias gs='git status'
+alias glog='git log'
+alias gtags='git tag --sort=-creatordate | head'
+
+
